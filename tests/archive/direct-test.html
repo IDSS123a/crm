@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Direct Google Apps Script Test</title>
+</head>
+<body>
+    <h1>Direct Google Apps Script Test</h1>
+    <p>Test different URLs and methods:</p>
+    
+    <div>
+        <h3>1. Direct Browser Test</h3>
+        <p>Open these URLs in new tabs:</p>
+        <ul>
+            <li><a href="https://script.google.com/macros/s/AKfycbx-MnMU8_eEqTamfukp6ohCO8jrXKBeYqIf9V-gG5Fb_SSr-jWRuQl9UcRz4KtpW6wkKg/exec" target="_blank">Base URL (no params)</a></li>
+            <li><a href="https://script.google.com/macros/s/AKfycbx-MnMU8_eEqTamfukp6ohCO8jrXKBeYqIf9V-gG5Fb_SSr-jWRuQl9UcRz4KtpW6wkKg/exec?action=getUsers" target="_blank">With action=getUsers</a></li>
+            <li><a href="https://script.google.com/macros/s/AKfycbx-MnMU8_eEqTamfukp6ohCO8jrXKBeYqIf9V-gG5Fb_SSr-jWRuQl9UcRz4KtpW6wkKg/exec?action=getUsers&callback=testCB" target="_blank">With JSONP callback</a></li>
+        </ul>
+    </div>
+
+    <div>
+        <h3>2. Fetch Test</h3>
+        <button onclick="testFetch()">Test Fetch</button>
+        <div id="fetchResult"></div>
+    </div>
+
+    <div>
+        <h3>3. JSONP Test</h3>
+        <button onclick="testJSONP()">Test JSONP</button>
+        <div id="jsonpResult"></div>
+    </div>
+
+    <div>
+        <h3>4. Console Logs</h3>
+        <p>Check browser console (F12) for detailed logs</p>
+    </div>
+
+    <script>
+        const BASE_URL = 'https://script.google.com/macros/s/AKfycbx-MnMU8_eEqTamfukp6ohCO8jrXKBeYqIf9V-gG5Fb_SSr-jWRuQl9UcRz4KtpW6wkKg/exec';
+
+        async function testFetch() {
+            document.getElementById('fetchResult').innerHTML = 'Testing fetch...';
+            console.log('Testing fetch to:', BASE_URL + '?action=getUsers');
+            
+            try {
+                const response = await fetch(BASE_URL + '?action=getUsers');
+                console.log('Fetch response status:', response.status);
+                console.log('Fetch response headers:', [...response.headers.entries()]);
+                
+                const text = await response.text();
+                console.log('Fetch response text:', text);
+                
+                document.getElementById('fetchResult').innerHTML = '<pre>' + text + '</pre>';
+            } catch (error) {
+                console.error('Fetch error:', error);
+                document.getElementById('fetchResult').innerHTML = 'Fetch error: ' + error.message;
+            }
+        }
+
+        function testJSONP() {
+            document.getElementById('jsonpResult').innerHTML = 'Testing JSONP...';
+            
+            const cbName = 'testCallback_' + Date.now();
+            console.log('JSONP callback name:', cbName);
+            
+            window[cbName] = function(data) {
+                console.log('JSONP callback received:', data);
+                document.getElementById('jsonpResult').innerHTML = '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                cleanup();
+            };
+            
+            const script = document.createElement('script');
+            const url = BASE_URL + '?action=getUsers&callback=' + cbName;
+            console.log('JSONP URL:', url);
+            
+            script.src = url;
+            
+            script.onerror = function(e) {
+                console.error('JSONP script error:', e);
+                document.getElementById('jsonpResult').innerHTML = 'JSONP script failed to load. Check console and network tab.';
+                cleanup();
+            };
+            
+            script.onload = function() {
+                console.log('JSONP script loaded (but callback may not have been called)');
+            };
+            
+            function cleanup() {
+                if (window[cbName]) delete window[cbName];
+                if (script.parentNode) script.parentNode.removeChild(script);
+            }
+            
+            document.head.appendChild(script);
+            
+            // Timeout
+            setTimeout(function() {
+                if (window[cbName]) {
+                    console.warn('JSONP timeout - callback never called');
+                    document.getElementById('jsonpResult').innerHTML = 'JSONP timeout - callback was never called';
+                    cleanup();
+                }
+            }, 10000);
+        }
+    </script>
+</body>
+</html>

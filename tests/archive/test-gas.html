@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Google Apps Script</title>
+</head>
+<body>
+    <h1>Test Google Apps Script Connection</h1>
+    <button onclick="testGet()">Test GET Users</button>
+    <button onclick="testPost()">Test POST Login</button>
+    <div id="result"></div>
+
+    <script>
+        const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyRRjnzgbwIktQF6KBKO4sITNZkzUcFkstP_xF2RTWyiCdlWuK53sP681rmuBz1_uUc/exec';
+        
+        function testGet() {
+            document.getElementById('result').innerHTML = 'Loading...';
+            const script = document.createElement('script');
+            
+            window.testCallback = function(data) {
+                document.getElementById('result').innerHTML = '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                document.head.removeChild(script);
+                delete window.testCallback;
+            };
+            
+            script.onerror = function() {
+                document.getElementById('result').innerHTML = 'ERROR: Script failed to load. Check:<br>1. Web App URL<br>2. Google Sheets permissions<br>3. Deployment settings';
+                document.head.removeChild(script);
+                delete window.testCallback;
+            };
+            
+            const url = WEB_APP_URL + '?action=getUsers&callback=testCallback';
+            console.log('Testing URL:', url);
+            script.src = url;
+            document.head.appendChild(script);
+            
+            setTimeout(() => {
+                if (window.testCallback) {
+                    document.getElementById('result').innerHTML = 'TIMEOUT: No response from Google Apps Script';
+                    document.head.removeChild(script);
+                    delete window.testCallback;
+                }
+            }, 10000);
+        }
+        
+        async function testPost() {
+            try {
+                const response = await fetch(WEB_APP_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        action: 'login', 
+                        email: 'direktor@idss.ba', 
+                        password: 'q1' 
+                    })
+                });
+                document.getElementById('result').innerHTML = 'POST sent (no-cors mode)';
+            } catch (error) {
+                document.getElementById('result').innerHTML = 'POST failed: ' + error.message;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+    "editor.defaultFormatter": "TabNine.tabnine-vscode",
+    "cursor-ai.provider": "ollama",
+    "cursor-ai.ollamaModel": "llama2",
+    "cursor-ai.ollamaUrl": "http://localhost:11434",
+    "cursor-ai.enableInlineCompletion": true,
+    "cursor-ai.contextSize": 2000,
+    "cursor-ai.apiKey": ""
+}

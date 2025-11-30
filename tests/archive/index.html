@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IDSS CRM</title>
+    <meta name="description" content="Enterprise-grade CRM platform with Google Sheets integration, real-time analytics, and AI-powered insights">
+    <meta name="keywords" content="CRM, enrollment, campaign management, analytics, IDSS, Google Sheets, automation">
+    <meta property="og:title" content="IDSS Pro - Advanced CRM Platform">
+    <meta property="og:description" content="Enterprise-grade CRM with Google Sheets integration and real-time analytics">
+    <meta name="twitter:title" content="IDSS Pro CRM">
+    <meta name="twitter:description" content="Enterprise CRM platform with advanced automation">
+
+    <script src="https://apis.google.com/js/api.js"></script>
+    <script type="module">
+        // Production build - no runtime Babel
+        import React from 'https://esm.sh/react@18'
+        import ReactDOM from 'https://esm.sh/react-dom@18'
+        window.React = React
+        window.ReactDOM = ReactDOM
+    </script>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://resource.trickle.so/vendor_lib/unpkg/lucide-static@0.516.0/font/lucide.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+    <link rel="icon" type="image/png" href="https://i.postimg.cc/zGfMdQfF/IDSS-Logo.png">
+
+    <style type="text/tailwindcss">
+    @layer theme {
+        :root, [data-theme="light"] {
+            --primary-color: #6366f1;
+            --primary-light: #818cf8;
+            --primary-dark: #4f46e5;
+            --secondary-color: #10b981;
+            --accent-color: #f59e0b;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --warning-color: #f59e0b;
+            --info-color: #3b82f6;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8fafc;
+            --bg-tertiary: #f1f5f9;
+            --border-color: #e2e8f0;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+        }
+        
+        [data-theme="dark"] {
+            --primary-color: #818cf8;
+            --primary-light: #a5b4fc;
+            --primary-dark: #6366f1;
+            --secondary-color: #34d399;
+            --accent-color: #fbbf24;
+            --success-color: #34d399;
+            --danger-color: #f87171;
+            --warning-color: #fbbf24;
+            --info-color: #60a5fa;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --bg-primary: #1e293b;
+            --bg-secondary: #0f172a;
+            --bg-tertiary: #334155;
+            --border-color: #334155;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.5);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.7);
+        }
+    }
+
+    @layer base {
+        * {
+            @apply border-[var(--border-color)];
+        }
+        body {
+            @apply bg-[var(--bg-secondary)] text-[var(--text-primary)] antialiased;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+    }
+
+    @layer components {
+        .btn {
+            @apply px-4 py-2.5 rounded-lg font-semibold transition-all duration-200 inline-flex items-center justify-center gap-2 shadow-sm;
+        }
+        .animate-slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        .btn-primary {
+            @apply bg-[var(--primary-color)] text-white hover:bg-[var(--primary-dark)] hover:shadow-md;
+        }
+        .btn-secondary {
+            @apply bg-white text-[var(--text-primary)] border border-[var(--border-color)] hover:bg-gray-50;
+        }
+        .btn-success {
+            @apply bg-[var(--success-color)] text-white hover:bg-green-600;
+        }
+        .btn-danger {
+            @apply bg-[var(--danger-color)] text-white hover:bg-red-600;
+        }
+        .card {
+            @apply bg-white rounded-xl shadow-sm border border-[var(--border-color)] p-6 hover:shadow-md transition-shadow;
+        }
+        .input {
+            @apply w-full px-4 py-2.5 border border-[var(--border-color)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)] focus:border-transparent transition-all;
+        }
+        .stat-card {
+            @apply bg-white rounded-xl p-6 border border-[var(--border-color)] hover:shadow-lg transition-all duration-300;
+        }
+        .badge {
+            @apply px-3 py-1 text-xs font-semibold rounded-full;
+        }
+    }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+</body>
+</html>

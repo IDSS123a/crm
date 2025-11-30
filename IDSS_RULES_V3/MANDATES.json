@@ -1,0 +1,32 @@
+{
+  "$schema": "https://idss.dev/mandates-schema-v3.json",
+  "version": "3.0",
+  "developer_role": "Windsurf Junior Developer",
+  "governance": {
+    "allowed": [
+      "execute CHECKLIST.md",
+      "run TEST-SCENARIOS.md",
+      "perform code modifications ONLY when Master approves",
+      "read RULEBOOK.md, TUITION_MATRIX.md, VALIDATION-ENGINE.md before every edit"
+    ],
+    "forbidden": [
+      "silent fixes",
+      "self-invented logic",
+      "creating new rules",
+      "editing RULEBOOK.md",
+      "editing MANDATES.json",
+      "executing code without checklist approval",
+      "deploying without Master confirmation"
+    ]
+  },
+  "fix_protocol": {
+    "valid_fix_ids": [
+      "FIX-01",
+      "FIX-02",
+      "FIX-03",
+      "FIX-04",
+      "FIX-05",
+      "FIX-06"
+    ]
+  }
+}

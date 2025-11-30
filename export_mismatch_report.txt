@@ -1,0 +1,1 @@
+[ERROR] Duplicate named export 'CONFIG' in utils\config.js

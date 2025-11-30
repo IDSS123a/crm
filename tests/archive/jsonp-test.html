@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>JSONP Test</title>
+</head>
+<body>
+    <h1>JSONP Test for Google Apps Script</h1>
+    <button onclick="testJSONP()">Test JSONP Request</button>
+    <div id="result"></div>
+
+    <script>
+        function jsonpRequest(url, callbackName, onSuccess, onError) {
+          var cbName = 'cb_' + Date.now();
+          console.log('JSONP callback name:', cbName);
+          
+          window[cbName] = function(data) {
+            console.log('JSONP success:', data);
+            try { onSuccess(data); } finally { 
+              delete window[cbName]; 
+              if (script.parentNode) script.parentNode.removeChild(script); 
+            }
+          };
+          
+          var connector = (url.indexOf('?') === -1) ? '?' : '&';
+          var fullUrl = url + connector + 'callback=' + cbName;
+          console.log('JSONP URL:', fullUrl);
+          
+          var script = document.createElement('script');
+          script.src = fullUrl;
+          
+          script.onerror = function(e) { 
+            console.error('JSONP script error:', e);
+            delete window[cbName]; 
+            if (script.parentNode) script.parentNode.removeChild(script); 
+            if(onError) onError('Script failed to load: ' + fullUrl); 
+          };
+          
+          script.onload = function() {
+            console.log('JSONP script loaded successfully');
+          };
+          
+          document.head.appendChild(script);
+          
+          // Timeout after 10 seconds
+          setTimeout(function() {
+            if (window[cbName]) {
+              console.warn('JSONP timeout');
+              delete window[cbName];
+              if (script.parentNode) script.parentNode.removeChild(script);
+              if(onError) onError('JSONP request timeout');
+            }
+          }, 10000);
+        }
+
+        function testJSONP() {
+            const url = 'https://script.google.com/macros/s/AKfycby8_rn_G-Muot_41E8smGbFskJt2B7yt3BoJQWZv4sUxGWifXeGenGkbMatRmnaZo5p/exec';
+            
+            document.getElementById('result').innerHTML = 'Testing JSONP...';
+            
+            jsonpRequest(url, 'callback', 
+                function(data) {
+                    document.getElementById('result').innerHTML = '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                }, 
+                function(err) {
+                    document.getElementById('result').innerHTML = 'JSONP Error: ' + err;
+                }
+            );
+        }
+    </script>
+</body>
+</html>

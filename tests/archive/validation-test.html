@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Validation Test</title>
+    <script src="utils/validation.js"></script>
+</head>
+<body>
+    <h1>Validation Test</h1>
+    <button onclick="runTests()">Run Validation Tests</button>
+    <div id="results"></div>
+
+    <script>
+        function runTests() {
+            console.log('=== VALIDATION TESTS ===');
+            
+            // Test PASS
+            console.log('Test PASS:');
+            const passResult = validateLeadData({ parentName:'John Doe', parentEmail:'john@example.com' });
+            console.log(passResult);
+            
+            // Test FAIL
+            console.log('Test FAIL:');
+            const failResult = validateLeadData({ parentName:'J', parentEmail:'bad-email' });
+            console.log(failResult);
+            
+            // Test with different field names
+            console.log('Test with name/email fields:');
+            const altResult = validateLeadData({ name:'Jane Smith', email:'jane@test.com' });
+            console.log(altResult);
+            
+            document.getElementById('results').innerHTML = `
+                <h3>Test Results:</h3>
+                <pre>PASS: ${JSON.stringify(passResult, null, 2)}</pre>
+                <pre>FAIL: ${JSON.stringify(failResult, null, 2)}</pre>
+                <pre>ALT: ${JSON.stringify(altResult, null, 2)}</pre>
+            `;
+        }
+    </script>
+</body>
+</html>

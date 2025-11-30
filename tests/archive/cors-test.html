@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CORS Test</title>
+</head>
+<body>
+    <h1>Google Apps Script CORS Test</h1>
+    <button onclick="testCORS()">Test CORS Connection</button>
+    <div id="result"></div>
+
+    <script>
+        async function testCORS() {
+            const resultDiv = document.getElementById('result');
+            const url = 'https://script.google.com/macros/s/AKfycbx-MnMU8_eEqTamfukp6ohCO8jrXKBeYqIf9V-gG5Fb_SSr-jWRuQl9UcRz4KtpW6wkKg/exec';
+            
+            try {
+                resultDiv.innerHTML = '<p>Testing CORS connection...</p>';
+                
+                const response = await fetch(url + '?action=get', {
+                    method: 'GET',
+                    mode: 'cors',
+                    credentials: 'omit'
+                });
+                
+                const data = await response.json();
+                resultDiv.innerHTML = `
+                    <h3>✅ CORS Test Successful!</h3>
+                    <p><strong>Status:</strong> ${response.status}</p>
+                    <p><strong>Response:</strong> ${JSON.stringify(data, null, 2)}</p>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <h3>❌ CORS Test Failed</h3>
+                    <p><strong>Error:</strong> ${error.message}</p>
+                    <p>Make sure you've deployed the updated Google Apps Script with proper CORS headers.</p>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

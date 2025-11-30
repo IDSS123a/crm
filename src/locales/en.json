@@ -1,0 +1,16 @@
+{
+  "sidebar": {
+    "dashboard": "Dashboard",
+    "leads": "Leads",
+    "analytics": "Analytics",
+    "campaigns": "Campaigns",
+    "settings": "Settings",
+    "logout": "Logout",
+    "sheetsSynced": "Google Sheets synced"
+  },
+  "header": {
+    "welcome": "Welcome, {{name}}",
+    "subtitle": "Your IDSS CRM Control Center",
+    "connectSheets": "Connect Google Sheets"
+  }
+}

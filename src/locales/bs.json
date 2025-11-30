@@ -1,0 +1,16 @@
+{
+  "sidebar": {
+    "dashboard": "Kontrolna ploča",
+    "leads": "Leads",
+    "analytics": "Analitika",
+    "campaigns": "Kampanje",
+    "settings": "Postavke",
+    "logout": "Odjava",
+    "sheetsSynced": "Google Sheets sinhronizovan"
+  },
+  "header": {
+    "welcome": "Dobrodošli, {{name}}",
+    "subtitle": "Vaš IDSS CRM centar za upravljanje",
+    "connectSheets": "Poveži Google Sheets"
+  }
+}
