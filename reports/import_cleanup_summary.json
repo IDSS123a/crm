@@ -1,0 +1,6 @@
+{
+  "status": "Import cleanup completed",
+  "files_scanned": "reports/files_to_fix.txt",
+  "backup_folder": "reports/backup_imports",
+  "fix_log": "reports/import_fix_log.txt"
+}

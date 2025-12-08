@@ -1,216 +1,236 @@
 import React, { useState, useEffect } from 'react';
-
-// Pretpostavljamo da ove funkcije postoje u vašim utility datotekama
-// Ako se datoteke zovu drugačije, morat ćemo prilagoditi putanje
-import { apiFetchLeads, apiCreateLead, apiUpdateLead, apiDeleteLead } from '../utils/api';
-import { loadFromGoogleSheets, syncToGoogleSheets, callGAS } from '../utils/googleSheets.js';
-import { validateLeadData } from '../utils/validation.js';
-// import { logUserActivity } from '../utils/activityLogger.js'; // REMOVED
-import { clearCache } from '../utils/cache.js';
-import { CONFIG } from '../config.js';
-import { useAuth } from '../context/AuthContext';
-
-// Pretpostavljamo da imate ove komponente
-// import LeadsTable from '../components/LeadsTable.jsx';
-// import Alert from '../components/Alert.jsx';
-// import LeadFormModal from '../components/LeadFormModal.jsx';
-
-// Privremene zamjene dok ne napravimo prave komponente
-const LeadsTable = ({ leads, isLoading, onEdit, onDelete }) => (
-  <div className="bg-gray-800 p-4 rounded-lg">
-    <h3 className="text-white mb-2">Leads Table (Placeholder)</h3>
-    {isLoading && <p className="text-white">Loading...</p>}
-    {!isLoading && leads.length === 0 && <p className="text-white">No leads found.</p>}
-    <ul>
-      {leads.map(lead => (
-        <li key={lead.id} className="text-gray-300 border-b border-gray-700 py-2 flex justify-between">
-          <span>{lead.parentName} - {lead.parentEmail}</span>
-          <div>
-            <button onClick={() => onEdit(lead)} className="text-blue-400 mr-2">Edit</button>
-            <button onClick={() => onDelete(lead.id)} className="text-red-400">Delete</button>
-          </div>
-        </li>
-      ))}
-    </ul>
-  </div>
-);
-const Alert = ({ type, message, onClose }) => (
-    <div className={`p-4 mb-4 text-sm rounded-lg ${type === 'error' ? 'bg-red-900 text-red-300' : 'bg-blue-900 text-blue-300'}`} role="alert">
-        {message}
-        <button onClick={onClose} className="float-right font-bold">X</button>
-    </div>
-);
-const LeadFormModal = ({ show, onClose, onSave, lead }) => {
-    if (!show) return null;
-    // Ovo je vrlo pojednostavljena forma
-    return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center">
-            <div className="bg-gray-800 p-6 rounded-lg w-1/3">
-                <h2 className="text-white text-lg mb-4">{lead ? 'Edit Lead' : 'Add Lead'}</h2>
-                <p className="text-gray-400 mb-4">Lead form placeholder. Saving will simulate success.</p>
-                <div className="flex justify-end gap-4">
-                    <button onClick={onClose} className="btn btn-secondary">Cancel</button>
-                    <button onClick={() => onSave({ parentEmail: 'test@example.com', parentName: 'Test Parent' })} className="btn btn-primary">Save</button>
-                </div>
-            </div>
-        </div>
-    );
-};
-
-
-// Pretpostavka za t funkciju i sheetsConnected status
-// U pravoj aplikaciji, ovo bi dolazilo iz Contexta ili propsa
-const useMockContext = () => ({
-  t: (key) => key.split('.').pop(), // Vraća zadnji dio ključa kao tekst
-  sheetsConnected: true, // Pretpostavimo da je povezan za testiranje
-  language: 'en',
-  user: { id: 'user123', name: 'Demo User' } // Dodajemo mock korisnika
-});
-
+import { createLead, getLeads, deleteLead } from '../utils/api';
+import ErrorBoundary from '../components/ErrorBoundary';
+import Layout from '../components/Layout';
+import MetricsCard from '../components/MetricsCard';
 
 export default function Leads() {
-  const { t, sheetsConnected, language, user } = useMockContext(); // Dohvaćamo i korisnika
   const [leads, setLeads] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [showModal, setShowModal] = useState(false);
-  const [editingLead, setEditingLead] = useState(null);
-  const [alert, setAlert] = useState(null);
-
-  const { user: authUser } = useAuth();
+  const [filteredLeads, setFilteredLeads] = useState([]);
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [campaignFilter, setCampaignFilter] = useState('All');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [showForm, setShowForm] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    status: 'New',
+    source: 'Direct'
+  });
+  const [message, setMessage] = useState(null);
 
   useEffect(() => {
+    const fetchLeads = async () => {
+      try {
+        const response = await getLeads();
+        const leadsData = response.data || response || [];
+        setLeads(Array.isArray(leadsData) ? leadsData : []);
+      } catch (error) {
+        console.error('Failed to fetch leads:', error);
+      }
+    };
     fetchLeads();
   }, []);
 
-  const fetchLeads = async () => {
-    setIsLoading(true);
+  useEffect(() => {
+    let filtered = leads;
+    if (statusFilter !== 'All') {
+      filtered = filtered.filter(l => l.status === statusFilter);
+    }
+    if (campaignFilter !== 'All') {
+      filtered = filtered.filter(l => l.source === campaignFilter);
+    }
+    if (searchTerm) {
+      filtered = filtered.filter(l => 
+        l.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        l.email.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+    setFilteredLeads(filtered);
+  }, [leads, statusFilter, campaignFilter, searchTerm]);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
     try {
-      let data = await apiFetchLeads();
-      if (sheetsConnected) {
-        try {
-          const sheetsData = await loadFromGoogleSheets();
-          if (sheetsData && sheetsData.length > 0) {
-            const combinedData = [...data];
-            sheetsData.forEach(sheetLead => {
-              if (!combinedData.find(localLead => localLead.email === sheetLead.email)) {
-                combinedData.push(sheetLead);
-              }
-            });
-            data = combinedData;
-          }
-        } catch (sheetsError) {
-          console.warn('Could not load from Google Sheets:', sheetsError);
-        }
-      }
-      setLeads(data);
+      await createLead(formData);
+      setMessage({ type: 'success', text: '✓ Lead created successfully' });
+      setFormData({ name: '', email: '', phone: '', status: 'New', source: 'Direct' });
+      setShowForm(false);
+      setTimeout(() => setMessage(null), 3000);
     } catch (error) {
-      console.error('Failed to fetch leads:', error);
-      setAlert({ type: 'error', message: 'Failed to load leads data.' });
-    } finally {
-      setIsLoading(false);
+      setMessage({ type: 'error', text: `✗ Failed to create lead` });
     }
   };
 
-  const handleAddLead = () => {
-    setEditingLead(null);
-    setShowModal(true);
-  };
-
-  const handleEditLead = (lead) => {
-    setEditingLead(lead);
-    setShowModal(true);
-  };
-
-  const handleSaveLead = async (leadData) => {
+  const handleDelete = async (leadId) => {
     try {
-      const validation = validateLeadData(leadData);
-      if (!validation.valid) {
-        const errorMessages = validation.errors.map(e => e.message).join(', ');
-        setAlert({ type: 'error', message: errorMessages });
-        return;
-      }
-
-      const dataToSave = {
-        ...leadData,
-        id: editingLead ? editingLead.id : `lead_${Date.now()}`,
-        date: leadData.date || new Date().toISOString().split('T')[0],
-        time: leadData.time || new Date().toTimeString().split(' ')[0]
-      };
-
-      if (sheetsConnected) {
-        await syncToGoogleSheets(dataToSave, editingLead);
-      }
-      
-      logActivity(editingLead ? 'Lead Updated' : 'Lead Created', `Lead: ${dataToSave.parentEmail}`, user); // UPDATED
-      clearCache(CONFIG.CACHE.KEYS.LEADS); // FIXED
-      
-      setShowModal(false);
-      setEditingLead(null);
-      setAlert({ type: 'success', message: `Lead successfully ${editingLead ? 'updated' : 'saved'}!` });
-      fetchLeads(); // Ponovno učitaj leadove
+      await deleteLead(leadId);
+      setLeads(leads.filter(l => l.id !== leadId));
     } catch (error) {
-      console.error('Failed to save lead:', error);
-      setAlert({ type: 'error', message: 'Failed to save lead.' });
+      setMessage({ type: 'error', text: `Failed to delete lead` });
     }
   };
 
-  const handleDeleteLead = async (leadId) => {
-    if (!window.confirm('Are you sure you want to delete this lead?')) return;
-
-    try {
-      // Ovdje bi išla logika za brisanje (npr. poziv API-ja)
-      // Za sada, samo filtriramo stanje
-      setLeads(prevLeads => prevLeads.filter(lead => lead.id !== leadId));
-      
-      if (sheetsConnected) {
-        // await callGAS('deleteLead', { id: leadId });
-      }
-
-      logActivity('Lead Deleted', `Lead ID: ${leadId}`, user); // UPDATED
-      setAlert({ type: 'success', message: 'Lead deleted successfully.' });
-    } catch (error) {
-      console.error('Failed to delete lead:', error);
-      setAlert({ type: 'error', message: 'Failed to delete lead.' });
-    }
-  };
-
-  const handleCloseAlert = () => {
-    setAlert(null);
-  };
+  const campaigns = [...new Set(leads.map(l => l.source))];
+  const statuses = [...new Set(leads.map(l => l.status))];
 
   return (
-    <div className="p-6 bg-gray-900 min-h-screen text-white">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">{t('navigation.leads')}</h1>
-        <button onClick={handleAddLead} className="btn btn-primary">
-          {t('leads.add_lead')}
-        </button>
-      </div>
+    <ErrorBoundary>
+      <Layout>
+        <div className="space-y-8">
+          {/* Header Section */}
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">Leads</h1>
+            <p className="text-gray-600 mt-2">Manage {filteredLeads.length} leads in your pipeline</p>
+          </div>
 
-      {alert && <Alert type={alert.type} message={alert.message} onClose={handleCloseAlert} />}
+          {/* Search Bar Card */}
+          <MetricsCard title="">
+            <input
+              type="text"
+              placeholder="Search by name or email..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full border border-gray-300 p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </MetricsCard>
 
-      <LeadFormModal
-        show={showModal}
-        onClose={() => setShowModal(false)}
-        onSave={handleSaveLead}
-        lead={editingLead}
-      />
+          {/* Filters Card - Horizontal Layout */}
+          <div className="bg-white shadow-md rounded-xl p-6 grid gap-4 grid-cols-1 sm:grid-cols-3">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="border border-gray-300 p-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option>All Statuses</option>
+              {statuses.map(s => <option key={s}>{s}</option>)}
+            </select>
+            <select
+              value={campaignFilter}
+              onChange={(e) => setCampaignFilter(e.target.value)}
+              className="border border-gray-300 p-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option>All Sources</option>
+              {campaigns.map(c => <option key={c}>{c}</option>)}
+            </select>
+            <button
+              onClick={() => setShowForm(!showForm)}
+              className="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700 transition"
+            >
+              {showForm ? 'Cancel' : '+ Add Lead'}
+            </button>
+          </div>
 
-      <LeadsTable
-        leads={leads}
-        isLoading={isLoading}
-        onEdit={handleEditLead}
-        onDelete={handleDeleteLead}
-      />
+          {/* Create Form Card */}
+          {showForm && (
+            <MetricsCard title="Create New Lead">
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <input
+                    type="text"
+                    name="name"
+                    placeholder="Full Name"
+                    value={formData.name}
+                    onChange={handleChange}
+                    required
+                    className="border border-gray-300 p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <input
+                    type="email"
+                    name="email"
+                    placeholder="Email Address"
+                    value={formData.email}
+                    onChange={handleChange}
+                    required
+                    className="border border-gray-300 p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <input
+                    type="tel"
+                    name="phone"
+                    placeholder="Phone Number"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    className="border border-gray-300 p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <select
+                    name="status"
+                    value={formData.status}
+                    onChange={handleChange}
+                    className="border border-gray-300 p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option>New</option>
+                    <option>Contacted</option>
+                    <option>Converted</option>
+                  </select>
+                </div>
+                <button type="submit" className="w-full bg-blue-600 text-white p-2 rounded-lg font-semibold hover:bg-blue-700">
+                  Create Lead
+                </button>
+                {message && (
+                  <div className={`p-3 rounded-lg text-sm ${
+                    message.type === 'success' 
+                      ? 'bg-green-100 text-green-700' 
+                      : 'bg-red-100 text-red-700'
+                  }`}>
+                    {message.text}
+                  </div>
+                )}
+              </form>
+            </MetricsCard>
+          )}
 
-      <div>
-        <h1>Welcome, {authUser?.name}</h1>
-        <ul>
-          {leads.map((lead) => (
-            <li key={lead.id}>{lead.name}</li>
-          ))}
-        </ul>
-      </div>
-    </div>
+          {/* Leads Table Card */}
+          <MetricsCard title={`${filteredLeads.length} Leads`}>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-gray-200">
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700">Name</th>
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700">Email</th>
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700">Phone</th>
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700">Status</th>
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700">Source</th>
+                    <th className="text-center py-3 px-4 text-xs font-semibold text-gray-700">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredLeads.map(lead => (
+                    <tr key={lead.id} className="border-b border-gray-100 hover:bg-gray-50">
+                      <td className="py-3 px-4 text-sm font-medium text-gray-900">{lead.name}</td>
+                      <td className="py-3 px-4 text-sm text-gray-600">{lead.email}</td>
+                      <td className="py-3 px-4 text-sm text-gray-600">{lead.phone}</td>
+                      <td className="py-3 px-4 text-sm">
+                        <span className={`px-2 py-1 rounded text-xs font-semibold ${
+                          lead.status === 'Converted' ? 'bg-green-100 text-green-700' :
+                          lead.status === 'Contacted' ? 'bg-blue-100 text-blue-700' :
+                          'bg-yellow-100 text-yellow-700'
+                        }`}>
+                          {lead.status}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-sm text-gray-600">{lead.source}</td>
+                      <td className="py-3 px-4 text-center">
+                        <button
+                          onClick={() => handleDelete(lead.id)}
+                          className="text-red-600 hover:text-red-800 font-medium text-sm"
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </MetricsCard>
+        </div>
+      </Layout>
+    </ErrorBoundary>
   );
 }

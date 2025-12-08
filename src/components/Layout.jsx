@@ -1,98 +1,95 @@
+import React, { useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { useAuth } from "../contexts/AuthContext";
 
-import React, { useState, useContext, createContext } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Home, LayoutGrid, List, BarChart2, Settings, LogOut, ChevronDown, ChevronUp, Menu, X } from 'lucide-react';
-
-const AuthContext = createContext(null);
-
-export const AuthProvider = ({ children, value }) => {
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-};
-
-export const useAuth = () => {
-    const context = useContext(AuthContext);
-    // No need to check for context here, as the consuming component will fail, which is what we want to see.
-    return context;
-};
-
-// Mock icons - in a real app, you'd use an icon library like lucide-react
-const HomeIcon = () => <span>🏠</span>;
-const UsersIcon = () => <span>👥</span>;
-const LogOutIcon = () => <span>↪️</span>;
-
-function Sidebar({ isSidebarOpen, setIsSidebarOpen }) {
+function Sidebar({ isOpen }) {
   const location = useLocation();
-  const navItems = [
-    { href: '/dashboard', icon: <HomeIcon />, label: 'Dashboard' },
-    { href: '/leads', icon: <UsersIcon />, label: 'Leads' },
+  const items = [
+    { href: "/dashboard", label: "Dashboard", icon: "🏠" },
+    { href: "/leads", label: "Leads", icon: "👥" },
+    { href: "/analytics", label: "Analytics", icon: "📊" },
+    { href: "/campaigns", label: "Campaigns", icon: "🎯" },
   ];
 
   return (
-    <aside className={`w-64 bg-gray-800 text-white flex flex-col transition-all duration-300 ${isSidebarOpen ? 'opacity-100' : 'opacity-0 w-0'}`}>
-      <div className="h-16 flex items-center justify-center text-2xl font-bold">
-        IDSS CRM
-      </div>
-      <nav className="flex-1 px-4 py-4">
-        <ul>
-          {navItems.map((item) => (
-            <li key={item.href}>
-              <Link
-                to={item.href}
-                className={`flex items-center p-3 my-1 rounded-lg hover:bg-gray-700 ${
-                  location.pathname === item.href ? 'bg-gray-900' : ''
-                }`}
-              >
-                <span className="mr-3">{item.icon}</span>
-                {item.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+    <aside
+      className={`bg-gradient-to-b from-gray-800 to-gray-900 text-white w-64 p-4 transition-all fixed h-screen left-0 top-0 z-40 ${
+        isOpen ? "translate-x-0" : "-translate-x-full"
+      } md:translate-x-0 md:relative`}
+    >
+      <h1 className="text-2xl font-bold mb-8">IDSS CRM</h1>
+      <ul className="space-y-2">
+        {items.map((item) => (
+          <li key={item.href}>
+            <Link
+              to={item.href}
+              className={`flex items-center p-3 rounded-lg transition ${
+                location.pathname === item.href
+                  ? "bg-blue-600 font-semibold"
+                  : "hover:bg-gray-700"
+              }`}
+            >
+              <span className="mr-3 text-lg">{item.icon}</span>
+              <span>{item.label}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </aside>
   );
 }
 
-function Header({ onLogout, user, toggleSidebar }) {
+function Header({ toggle, onLogout }) {
+  const { user } = useAuth();
+
   return (
-    <header className="flex-1 flex items-center justify-between px-6 bg-white border-b">
+    <header className="flex items-center justify-between p-6 bg-white border-b border-gray-200 shadow-sm sticky top-0 z-30">
       <button
-        onClick={toggleSidebar}
-        className="p-2 rounded-full hover:bg-gray-200 mr-4"
+        onClick={toggle}
+        className="p-2 bg-gray-200 hover:bg-gray-300 rounded-lg transition md:hidden"
         title="Toggle Sidebar"
       >
-        <Menu size={20} />
+        ☰
       </button>
-      <div className="flex items-center">
-        <span className="mr-4">Welcome, {user?.email || 'Guest'}</span>
-        <button
-          onClick={onLogout}
-          className="p-2 rounded-full hover:bg-gray-200"
-          title="Logout"
-        >
-          <LogOutIcon />
-        </button>
+      <div className="flex-1"></div>
+      <div className="flex items-center gap-6">
+        <span className="text-gray-700">
+          Welcome,{" "}
+          <span className="font-semibold">{user?.email || "Guest"}</span>
+        </span>
+        {user && (
+          <button
+            onClick={onLogout}
+            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition font-medium"
+            title="Logout"
+          >
+            Logout
+          </button>
+        )}
       </div>
     </header>
   );
 }
 
-function Layout({ children, user, onLogout }) {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+export default function Layout({ children }) {
+  const { logout } = useAuth();
+  const [open, setOpen] = useState(false);
 
   return (
-    <AuthProvider value={{ user, logout: onLogout }}>
-      <div className="flex h-screen bg-gray-100">
-        <Sidebar isSidebarOpen={isSidebarOpen} setIsSidebarOpen={setIsSidebarOpen} />
-        <div className="flex-1 flex flex-col overflow-hidden">
-          <Header onLogout={onLogout} user={user} toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
-          <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 p-4 md:p-6">
-            {children}
-          </main>
-        </div>
+    <div className="flex h-screen bg-gray-50">
+      <Sidebar isOpen={open} />
+      {open && (
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 z-30 md:hidden"
+          onClick={() => setOpen(false)}
+        ></div>
+      )}
+      <div className="flex flex-col flex-1 overflow-hidden w-full">
+        <Header toggle={() => setOpen(!open)} onLogout={logout} />
+        <main className="flex-1 overflow-y-auto">
+          <div className="max-w-7xl mx-auto px-6 py-8">{children}</div>
+        </main>
       </div>
-    </AuthProvider>
+    </div>
   );
 }
-
-export default Layout;

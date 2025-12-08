@@ -11,11 +11,12 @@ export default defineConfig({
     exclude: [],
   },
   server: {
-    port: 3000,
+    port: 5173,
     host: true,
+    open: true,
     proxy: {
       '/api': {
-        target: 'http://localhost:3001',
+        target: 'https://script.google.com/macros/d/1IMc5T_rB9w9j84P7kXS6bI_SHAFHQt5UF0M2wZz0C9o/usercallable',
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path.replace(/^\/api/, '')

@@ -1,80 +1,88 @@
-import React, { createContext, useState, useEffect, useContext } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { apiLogin, apiLogout } from '../utils/api';
-import { isValidToken } from '../utils/auth';
 
-const AuthContext = createContext(null);
+const AuthContext = createContext();
 
-export const AuthProvider = ({ children }) => {
+export function AuthProvider({ children }) {
+  const navigate = useNavigate();
   const [user, setUser] = useState(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
-    const token = localStorage.getItem('idss_auth_token');
-    const userData = localStorage.getItem('idss_user_data');
-
-    if (token && userData && isValidToken(token)) {
+    const storedUser = localStorage.getItem('user');
+    const storedToken = localStorage.getItem('token');
+    
+    if (storedUser && storedToken) {
       try {
-        setUser(JSON.parse(userData));
-        setIsAuthenticated(true);
-      } catch (error) {
-        console.error("Failed to parse user data from localStorage", error);
-        // Clear invalid data
-        localStorage.removeItem('idss_auth_token');
-        localStorage.removeItem('idss_user_data');
+        setUser(JSON.parse(storedUser));
+      } catch (err) {
+        console.error('Failed to parse stored user:', err);
+        localStorage.removeItem('user');
+        localStorage.removeItem('token');
       }
     }
     setLoading(false);
   }, []);
 
   const login = async (credentials) => {
-    console.log('AuthContext: login function called with:', credentials);
-    if (!credentials || !credentials.email || !credentials.password) {
-        console.error("AuthContext: Invalid credentials passed to login function.");
-        throw new Error("Email and password are required.");
-    }
+    setLoading(true);
+    setError(null);
+    
     try {
-      // THIS IS THE FIX: Pass the credentials object directly to apiLogin.
-      const { user, token } = await apiLogin(credentials);
+      const response = await apiLogin(credentials);
+      console.log('Login response received:', response);
       
-      localStorage.setItem('idss_auth_token', token);
-      localStorage.setItem('idss_user_data', JSON.stringify(user));
-      setUser(user);
-      setIsAuthenticated(true);
-      console.log('AuthContext: Login successful.');
-    } catch (error) {
-      console.error('AuthContext: Login failed.', error);
-      throw error;
+      if (!response || !response.user) {
+        throw new Error('Invalid login response: missing user data');
+      }
+
+      const userData = response.user;
+      const token = response.token;
+
+      setUser(userData);
+      localStorage.setItem('user', JSON.stringify(userData));
+      localStorage.setItem('token', token);
+      
+      console.log('User logged in successfully:', userData);
+      navigate('/dashboard');
+    } catch (err) {
+      const errorMsg = err.message || 'Login failed';
+      console.error('Login error:', errorMsg);
+      setError(errorMsg);
+      throw err;
+    } finally {
+      setLoading(false);
     }
   };
 
-  const logout = () => {
-    apiLogout();
-    setUser(null);
-    setIsAuthenticated(false);
-    localStorage.removeItem('idss_auth_token');
-    localStorage.removeItem('idss_user_data');
+  const logout = async () => {
+    setLoading(true);
+    try {
+      await apiLogout();
+    } catch (err) {
+      console.warn('Logout API call failed, clearing local session:', err.message);
+    } finally {
+      setUser(null);
+      localStorage.removeItem('user');
+      localStorage.removeItem('token');
+      setLoading(false);
+      navigate('/login');
+    }
   };
 
-  const value = {
-    user,
-    isAuthenticated,
-    loading,
-    login,
-    logout,
-  };
+  return (
+    <AuthContext.Provider value={{ user, login, logout, loading, error }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-};
-
-const useAuth = () => {
+export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
+    throw new Error('useAuth must be used within AuthProvider');
   }
   return context;
-};
-
-// Export AuthProvider as default and useAuth as a named export
-export default AuthProvider;
-export { useAuth };
+}

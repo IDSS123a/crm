@@ -1,0 +1,9 @@
+{
+  "date": "uto 02. 12. 2025. 22:58:19,21",
+  "status": "Completed SAFE standardization (NO NPM MODE)",
+  "backup_folder": "C:\DAVOR_IDSS\Locker\AI\IDSS Enrollment Campaign CRM\Trickle\reports\backup_. 2002 1\duplicates",
+  "changes_log": "reports/changes_log.md",
+  "import_fix_list": "reports/import_references_to_fix.txt",
+  "manual_fixes": "reports/manual_fix_required.txt",
+  "auto_import_edits": "reports/auto_import_edits.txt"
+}

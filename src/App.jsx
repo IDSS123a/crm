@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
+import ErrorBoundary from './components/ErrorBoundary';
+import ProtectedRoute from './components/ProtectedRoute';
 
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
@@ -10,12 +12,10 @@ import LoginPage from './pages/LoginPage';
 import Dashboard from './pages/Dashboard';
 import Analytics from './pages/Analytics';
 import Campaigns from './pages/Campaigns';
-import Leads from './pages/Leads';
+import Leads from './pages/LeadsPage';
 import LeadsPage from './pages/LeadsPage';
 import Settings from './pages/Settings';
-import ProtectedRoute from './components/ProtectedRoute';
 import NotFound from './pages/NotFound';
-import ErrorBoundary from './components/ErrorBoundary';
 
 function App() {
   const [currentPage, setCurrentPage] = useState('');
@@ -25,9 +25,9 @@ function App() {
   };
 
   return (
-    <AuthProvider>
+    <ErrorBoundary>
       <Router>
-        <ErrorBoundary>
+        <AuthProvider>
           <div className="flex">
             <Sidebar currentPage={currentPage} onNavigate={handleNavigate} />
             <div className="flex-1">
@@ -58,9 +58,9 @@ function App() {
               </Layout>
             </div>
           </div>
-        </ErrorBoundary>
+        </AuthProvider>
       </Router>
-    </AuthProvider>
+    </ErrorBoundary>
   );
 }
 
